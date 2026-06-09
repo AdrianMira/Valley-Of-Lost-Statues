@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: r_RadGrassGpu
+  m_Shader: {fileID: -6465566751694194690, guid: 5707584523e2d094fbb94f179b96fee1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _STYLE_DISAPPEAR
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2450
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: _NearFarRange _PlayerPosition
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _SampleTexture2DLOD_1de0839efa5041dfa7f4a8e6ce51274d_Texture_1_Texture2D:
+        m_Texture: {fileID: 2800000, guid: 9105c8c816823df419453a5276c8685e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SampleTexture2D_cd4338ce3f744f859a859d48a68d2ced_Texture_1_Texture2D:
+        m_Texture: {fileID: 2800000, guid: ab345c5b8061a3742b71ff5eac0dd4e8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _mainTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _noiseTexture:
+        m_Texture: {fileID: 2800000, guid: 5f81aec0236ed754e9c36aa53678ad83, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _secondaryTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BendStrength: 1
+    - _HeightBlend: 6.48
+    - _InteractionDistance: 2
+    - _QueueControl: 0
+    - _QueueOffset: 0
+    - _RadiusInteractor: 71.3
+    - _STYLE: 2
+    - _Strenght: 27.38
+    - _WindHeight: 0
+    - _WindIntensity: 1.16
+    - _WindNoiseContrast: 0.38
+    - _WindNoiseSpeed: 0.61
+    - _WindSpeed: 0.12
+    - _edgeWidth: 0.01
+    - _moveSpeed: 0.29
+    - _noiseScale: 0.01
+    - _noiseStrength: 0.77
+    - _radius: 0
+    - _radiusNoiseCutoff: 0.02
+    m_Colors:
+    - _FarColor: {r: 0.27189392, g: 0.32585916, b: 0.8867924, a: 1}
+    - _FinalBottomColor: {r: 0, g: 0.007547163, b: 0.0754717, a: 1}
+    - _NearColor: {r: 0.17621933, g: 0.8301887, b: 0.60320467, a: 1}
+    - _NearFarRange: {r: 25, g: 35, b: 0, a: 0}
+    - _Player: {r: 43.23501, g: 2.1733687, b: 154.23099, a: 1}
+    - _PlayerPosition: {r: 32.447372, g: 8.67659, b: 27.880224, a: 0}
+    - _WindNoiseContrast: {r: 0.37, g: 0.37, b: 0, a: 0}
+    - _WindNoiseContrast_1: {r: 0.2, g: 1, b: 0, a: 0}
+    - _WindNoiseScale: {r: 88, g: 98, b: 0, a: 0}
+    - _bottomColor: {r: 0.0013349948, g: 0.05660379, b: 0.0053545395, a: 1}
+    - _colorLine: {r: 0, g: 0.17412183, b: 5.3403134, a: 1}
+    - _mainColor: {r: 0.7169812, g: 0.7169812, b: 0.7169812, a: 1}
+    - _position: {r: 26.05675, g: 7.0704274, b: 157.69212, a: 0}
+    - _secondaryColor: {r: 0, g: 1, b: 0.6677432, a: 1}
+    - _topColor: {r: 0, g: 1, b: 0.0129032135, a: 1}
+    - _toppColor: {r: 0, g: 1, b: 0.6677432, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &1332527967263567677
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 10

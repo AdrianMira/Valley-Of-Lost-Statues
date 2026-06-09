@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-5447219706936481448
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 10
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: leaves
+  m_Shader: {fileID: -6465566751694194690, guid: 06ff43452d03e9f4f8878d335ca470cd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _STYLE_APPEAR
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTexture:
+        m_Texture: {fileID: 2800000, guid: b4d91367a86dd3f49b0ae01347dfa741, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Texture2DAsset_caad63cd623e463cb75a5c486df5b42b_Out_0_Texture2D:
+        m_Texture: {fileID: 2800000, guid: 5f81aec0236ed754e9c36aa53678ad83, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _noiseTexture:
+        m_Texture: {fileID: 2800000, guid: 5f81aec0236ed754e9c36aa53678ad83, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaCutoff: 0.5
+    - _QueueControl: 0
+    - _QueueOffset: 0
+    - _STYLE: 0
+    - _WiggleOffset: 0.5
+    - _WindSpeed: 0.6
+    - _WindStrength: 0.35
+    - _edgeWidth: 0.01
+    - _moveSpeed: 0.29
+    - _noiseScale: 0.01
+    - _noiseStrength: 0.77
+    - _radius: 0
+    - _radiusNoiseCutoff: 0.02
+    - _radiusNoiseCutoff_1: 0
+    m_Colors:
+    - _Color: {r: 0.2713154, g: 0.6320754, b: 0.33366895, a: 1}
+    - _WindDirection: {r: 9.17, g: 90, b: 0, a: 0}
+    - _colorLine: {r: 0.089622594, g: 0.6763268, b: 1, a: 1}
+    - _position: {r: 26.05675, g: 7.0704274, b: 157.69212, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
