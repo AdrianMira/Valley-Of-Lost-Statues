@@ -1,11 +1,9 @@
 using UnityEngine;
 using System.Collections;
 
-/// <summary>
 /// Controla la purificación progresiva de un cristal.
 /// Gestiona la carga mientras el jugador permanece dentro del área, la pérdida de progreso al salir,
 /// los VFX, la eliminación de enemigos y la transición visual del entorno al completarse.
-/// </summary>
 [RequireComponent(typeof(SphereCollider))]
 public class CrystalPurification : MonoBehaviour
 {
@@ -38,7 +36,7 @@ public class CrystalPurification : MonoBehaviour
     #region Visual Effects
 
     [Header("VFX")]
-    public GameObject vfxContainer; // objeto vacío con todos los VFX dentro
+    public GameObject vfxContainer; // objeto vacío con todos los VFX dentro.
 
     #endregion
 
@@ -77,10 +75,8 @@ public class CrystalPurification : MonoBehaviour
 
     #region Unity Lifecycle
 
-    /// <summary>
     /// Inicializa el estado de purificación, busca referencias faltantes,
     /// configura el trigger del cristal y deja los VFX apagados al comenzar.
-    /// </summary>
     private void Start()
     {
         purificationPercent = 0f;
@@ -120,10 +116,8 @@ public class CrystalPurification : MonoBehaviour
 
     #region Trigger Detection
 
-    /// <summary>
     /// Detecta la entrada del jugador en el área del cristal,
     /// activa los VFX e inicia la rutina de purificación si no estaba en marcha.
-    /// </summary>
     private void OnTriggerEnter(Collider other)
     {
         if (isPurified) return;
@@ -139,10 +133,8 @@ public class CrystalPurification : MonoBehaviour
         }
     }
 
-    /// <summary>
     /// Detecta la salida del jugador del área del cristal,
     /// desactiva los VFX suavemente y mantiene la rutina para aplicar decadencia.
-    /// </summary>
     private void OnTriggerExit(Collider other)
     {
         if (isPurified) return;
@@ -162,10 +154,8 @@ public class CrystalPurification : MonoBehaviour
 
     #region Purification Flow
 
-    /// <summary>
     /// Incrementa o reduce el porcentaje de purificación según si el jugador está dentro del área.
     /// Actualiza el relleno visual del cristal y completa la purificación al llegar al cien por cien.
-    /// </summary>
     private IEnumerator PurificationRoutine()
     {
         while (!isPurified)
@@ -191,10 +181,8 @@ public class CrystalPurification : MonoBehaviour
         purificationRoutine = null;
     }
 
-    /// <summary>
     /// Marca el cristal como purificado, detiene efectos, inicia la transición ambiental,
     /// elimina enemigos y lanza las acciones posteriores de purificación.
-    /// </summary>
     private void CompletePurification()
     {
         isPurified = true;
@@ -222,10 +210,8 @@ public class CrystalPurification : MonoBehaviour
 
     #region VFX Control
 
-    /// <summary>
     /// Activa el contenedor de VFX y reproduce todos sus sistemas de partículas.
     /// Si había una rutina de apagado pendiente, se cancela para evitar cortes visuales.
-    /// </summary>
     private void ActivateVFX()
     {
         if (vfxContainer == null) return;
@@ -247,9 +233,7 @@ public class CrystalPurification : MonoBehaviour
         }
     }
 
-    /// <summary>
     /// Inicia el apagado suave de los VFX del cristal.
-    /// </summary>
     private void DeactivateVFX()
     {
         if (vfxContainer == null) return;
@@ -260,10 +244,8 @@ public class CrystalPurification : MonoBehaviour
         stopVFXRoutine = StartCoroutine(StopVFXSmooth());
     }
 
-    /// <summary>
     /// Detiene la emisión de partículas y espera a que terminen las que siguen vivas
     /// antes de desactivar el contenedor completo.
-    /// </summary>
     private IEnumerator StopVFXSmooth()
     {
         ParticleSystem[] particles = vfxContainer.GetComponentsInChildren<ParticleSystem>(true);
@@ -301,9 +283,7 @@ public class CrystalPurification : MonoBehaviour
 
     #region Enemy Cleanup
 
-    /// <summary>
     /// Elimina todos los enemigos generados por el RoleManager que todavía no estén muertos permanentemente.
-    /// </summary>
     private void KillAllEnemies()
     {
         if (roleManager == null || roleManager.spawnedEnemies == null)
@@ -320,15 +300,13 @@ public class CrystalPurification : MonoBehaviour
 
     #region Crystal Visual Fill
 
-    /// <summary>
     /// Convierte el porcentaje de purificación en el valor de relleno usado por el material del cristal.
-    /// </summary>
     private void UpdateCrystalFill()
     {
         float fillMin = 1.124f;
         float fillMax = -1.06f;
 
-        float fill = fillMin + (purificationPercent / 100f) * (fillMax - fillMin);
+        float fill = Mathf.Lerp(fillMin, fillMax, purificationPercent / 100f);
 
         if (rend != null && rend.material != null)
         {
@@ -340,9 +318,7 @@ public class CrystalPurification : MonoBehaviour
 
     #region Environment Transition
 
-    /// <summary>
     /// Reinicia la transición ambiental si ya había una activa y comienza una nueva.
-    /// </summary>
     private void StartEnvironmentTransition()
     {
         if (environmentTransitionRoutine != null)
@@ -351,10 +327,8 @@ public class CrystalPurification : MonoBehaviour
         environmentTransitionRoutine = StartCoroutine(ChangeEnvironmentGradually());
     }
 
-    /// <summary>
     /// Interpola gradualmente los valores de fog y, si es posible,
     /// los colores del skybox hasta alcanzar el aspecto purificado.
-    /// </summary>
     private IEnumerator ChangeEnvironmentGradually()
     {
         // Fog del Environment en modo Linear
@@ -411,8 +385,7 @@ public class CrystalPurification : MonoBehaviour
         {
             elapsedTime += Time.deltaTime;
 
-            float t = Mathf.Clamp01(elapsedTime / environmentTransitionDuration);
-            t = Mathf.SmoothStep(0f, 1f, t);
+            float t = Mathf.Clamp(elapsedTime / environmentTransitionDuration, 0f, 1f);
 
             // Cambiar fog lentamente
             RenderSettings.fogStartDistance = Mathf.Lerp(

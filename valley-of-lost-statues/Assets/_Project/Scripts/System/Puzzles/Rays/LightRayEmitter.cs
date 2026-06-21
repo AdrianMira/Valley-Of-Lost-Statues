@@ -74,7 +74,7 @@ public class LightRayEmitter : MonoBehaviour
         Vector3 origin = transform.position + offset;
         Vector3 direction = transform.forward;
 
-        // Primer punto visual del LineRenderer: origen del rayo.
+        // Primer punto visual del LineRenderer: Origen del rayo.
         lineRenderer.positionCount = 1;
         lineRenderer.SetPosition(0, origin);
 
@@ -98,16 +98,16 @@ public class LightRayEmitter : MonoBehaviour
                 LightRayReflector reflector = hit.collider.GetComponent<LightRayReflector>();
                 if (reflector != null)
                 {
-                    // El pequeño offset evita que el siguiente raycast vuelva a golpear la misma superficie.
+                    // Offset para evitar que el siguiente raycast vuelva a golpear la misma superficie.
                     origin = hit.point + hit.normal * 0.01f; // pequeño offset
+
                     // LightRayReflector define manualmente la dirección del siguiente rebote.
                     direction = Quaternion.Euler(reflector.eulerDirection) * Vector3.forward;
-                    continue; // seguir con el siguiente rebote
+                    continue;
                 }
 
                 // Si no es receptor ni reflector, terminamos
                 break;
-
             }
             else
             {
@@ -117,7 +117,6 @@ public class LightRayEmitter : MonoBehaviour
                 break;
             }
         }
-
         UpdateReceiversState();
     }
 

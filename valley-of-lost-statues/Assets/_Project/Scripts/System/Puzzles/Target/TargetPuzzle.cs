@@ -44,7 +44,6 @@ public class TargetPuzzle : Puzzle
     // Si todos los Target existen y están golpeados, activa el puzzle una sola vez.
     public override void CheckCompletion()
     {
-
         // Sin objetivos asignados no hay condición de puzzle que comprobar.
         if (targets == null || targets.Length == 0) return;
 
@@ -52,7 +51,7 @@ public class TargetPuzzle : Puzzle
         foreach (var t in targets)
         {
             if (t == null || !t.isHit)
-                return; // todavía no todas golpeadas
+                return; // todavía no todas golpeadas.
         }
 
         if (!isActive)

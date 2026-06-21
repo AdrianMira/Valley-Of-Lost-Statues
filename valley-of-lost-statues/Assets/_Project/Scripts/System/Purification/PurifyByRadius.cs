@@ -166,8 +166,23 @@ public class PurifyByRadius : MonoBehaviour
 
                 // Se guarda el material y sus colores originales para interpolar desde su estado actual.
                 runtimeMaterials.Add(mat);
-                originalMainColors.Add(hasMain ? mat.GetColor(mainColorProperty) : Color.black);
-                originalShoreColors.Add(hasShore ? mat.GetColor(shoreColorProperty) : Color.black);
+                if (hasMain)
+                {
+                    originalMainColors.Add(mat.GetColor(mainColorProperty));
+                }
+                else
+                {
+                    originalMainColors.Add(Color.black);
+                }
+
+                if (hasShore)
+                {
+                    originalShoreColors.Add(mat.GetColor(shoreColorProperty));
+                }
+                else
+                {
+                    originalShoreColors.Add(Color.black);
+                }
             }
         }
     }
@@ -185,7 +200,7 @@ public class PurifyByRadius : MonoBehaviour
 
         while (t < colorLerpDuration)
         {
-            float k = Mathf.Clamp01(t / colorLerpDuration);
+            float k = Mathf.Clamp(t / colorLerpDuration, 0f, 1f);
 
             for (int i = 0; i < runtimeMaterials.Count; i++)
             {

@@ -52,7 +52,7 @@ Material:
     - _Sine: 0
     - _VignetteIntensity: 17.000076
     - _VignetteIntentisty: 0
-    - _VignettePower: 9.999966
+    - _VignettePower: 9.999962
     m_Colors:
     - _Color: {r: 0, g: 0, b: 0, a: 1}
     - _NoiseSpeed: {r: 0, g: 0, b: 0, a: 0}

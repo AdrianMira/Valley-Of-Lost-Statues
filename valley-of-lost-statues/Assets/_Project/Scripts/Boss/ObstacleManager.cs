@@ -31,16 +31,16 @@ public class ObstacleManager : MonoBehaviour
     #region Spawn Rate Settings
 
     [Header("Spawn Rates")]
-    public float fastRespawnInterval = 2f;  // cuando faltan obstáculos
-    public float slowRespawnInterval = 6f;  // cuando está entre min y max
+    public float fastRespawnInterval = 2f; // cuando faltan obstáculos.
+    public float slowRespawnInterval = 6f; // cuando está entre min y max.
 
     #endregion
 
     #region Spawn Animation Settings
 
     [Header("Spawn Animation")]
-    public float spawnYOffset = 1.5f; // cuanto debajo del suelo aparece
-    public float riseDuration = 0.4f; // tiempo que tarda en subir
+    public float spawnYOffset = 1.5f; // cuanto debajo del suelo aparece.
+    public float riseDuration = 0.4f; // tiempo que tarda en subir.
 
     #endregion
 

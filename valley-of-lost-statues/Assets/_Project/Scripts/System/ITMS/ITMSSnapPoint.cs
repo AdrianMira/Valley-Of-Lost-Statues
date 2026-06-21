@@ -9,17 +9,17 @@ public class ITMSSnapPoint : MonoBehaviour
     #region Snap Configuration
 
     [Header("Snap Settings")]
-    public string allowedType = "Default"; // Tipo de objeto compatible con este SnapPoint
-    public float snapRadius = 1.0f; // Radio de detección para snap
-    public Vector3 snapLocalOffset = Vector3.zero; // Offset local aplicado al snap
+    public string allowedType = "Default"; // Tipo de objeto compatible con este SnapPoint.
+    public float snapRadius = 1.0f; // Radio de detección para snap.
+    public Vector3 snapLocalOffset = Vector3.zero; // Offset local aplicado al snap.
 
     [Range(0f, 360f)]
-    public float[] allowedRotationsY = new float[] { 0f }; // Rotación Y exacta para snap
-    public bool lockRotationOnSnap = true; // Bloquea rotación al confirmar el snap
+    public float[] allowedRotationsY = new float[] { 0f }; // Rotación Y exacta para snap.
+    public bool lockRotationOnSnap = true; // Bloquea rotación al confirmar el snap.
 
     [Header("Gizmo")]
-    public Color gizmoColor = new Color(0f, 0.8f, 1f, 0.25f); // Color del gizmo
-    public bool isOccupied = false; // Indica si hay un objeto dentro del SnapPoint
+    public Color gizmoColor = new Color(0f, 0.8f, 1f, 0.25f); // Color del gizmo.
+    public bool isOccupied = false; // Indica si hay un objeto dentro del SnapPoint.
 
     [HideInInspector] public Collider snapCollider; // Collider del SnapPoint, activado solo cuando corresponde
 

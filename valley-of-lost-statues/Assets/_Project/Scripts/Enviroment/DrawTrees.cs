@@ -18,8 +18,8 @@ public class DrawTrees : MonoBehaviour
     #region Materials
 
     [Header("Materials")]
-    public Material leavesMaterial;   // Submesh 0
-    public Material trunkMaterial;    // Submesh 1
+    public Material leavesMaterial; // Submesh 0
+    public Material trunkMaterial; // Submesh 1
 
     #endregion
 
@@ -27,7 +27,7 @@ public class DrawTrees : MonoBehaviour
 
     [Header("Distribution")]
     public MeshFilter areaMeshFilter; // Malla pintada / área donde spawnear
-    public float density = 1f;        // Árboles por unidad de área
+    public float density = 1f; // Árboles por unidad de área
 
     #endregion
 
@@ -49,7 +49,7 @@ public class DrawTrees : MonoBehaviour
     #region Spacing Settings
 
     [Header("Spacing")]
-    public float minDistance = 2f;    // Distancia mínima entre árboles
+    public float minDistance = 2f; // Distancia mínima entre árboles
 
     #endregion
 
@@ -184,24 +184,22 @@ public class DrawTrees : MonoBehaviour
 
         List<InstanceData> instanceList = new List<InstanceData>();
 
-        Matrix4x4 sourceLocalToWorld = areaMeshFilter.transform.localToWorldMatrix;
-        Matrix4x4 worldToTreesLocal = transform.worldToLocalMatrix;
-
         float[] triAreas = new float[triangles.Length / 3];
         float totalArea = 0f;
 
+        // Calcula áreas en local.
         for (int t = 0; t < triangles.Length; t += 3)
         {
             int i0 = triangles[t];
             int i1 = triangles[t + 1];
             int i2 = triangles[t + 2];
 
-            Vector3 w0 = sourceLocalToWorld.MultiplyPoint3x4(vertices[i0]);
-            Vector3 w1 = sourceLocalToWorld.MultiplyPoint3x4(vertices[i1]);
-            Vector3 w2 = sourceLocalToWorld.MultiplyPoint3x4(vertices[i2]);
+            Vector3 v0 = vertices[i0];
+            Vector3 v1 = vertices[i1];
+            Vector3 v2 = vertices[i2];
 
-            // Se calcula el área de cada triángulo para repartir árboles proporcionalmente.
-            float area = Vector3.Cross(w1 - w0, w2 - w0).magnitude * 0.5f;
+            float area = Vector3.Cross(v1 - v0, v2 - v0).magnitude * 0.5f;
+
             triAreas[t / 3] = area;
             totalArea += area;
         }
@@ -242,7 +240,6 @@ public class DrawTrees : MonoBehaviour
                 float r1 = Random.value;
                 float r2 = Random.value;
 
-                // Ajuste estándar para repartir puntos aleatorios de forma uniforme dentro del triángulo.
                 if (r1 + r2 > 1f)
                 {
                     r1 = 1f - r1;
@@ -253,17 +250,17 @@ public class DrawTrees : MonoBehaviour
                 float b = r1;
                 float c = r2;
 
+                // Posición local dentro del triángulo.
                 Vector3 sourceLocalPos = v0 * a + v1 * b + v2 * c;
-                Vector3 worldPos = sourceLocalToWorld.MultiplyPoint3x4(sourceLocalPos);
 
+                // Grid espacial en local.
                 Vector2Int cell = new Vector2Int(
-                    Mathf.FloorToInt(worldPos.x / cellSize),
-                    Mathf.FloorToInt(worldPos.z / cellSize)
+                    Mathf.FloorToInt(sourceLocalPos.x / cellSize),
+                    Mathf.FloorToInt(sourceLocalPos.z / cellSize)
                 );
 
                 bool tooClose = false;
 
-                // Grid espacial para comprobar distancia mínima sin comparar contra todos los árboles existentes.
                 for (int x = -1; x <= 1 && !tooClose; x++)
                 {
                     for (int y = -1; y <= 1 && !tooClose; y++)
@@ -276,7 +273,11 @@ public class DrawTrees : MonoBehaviour
                         for (int p = 0; p < positions.Count; p++)
                         {
                             Vector3 existingPos = positions[p];
-                            Vector2 delta = new Vector2(existingPos.x - worldPos.x, existingPos.z - worldPos.z);
+
+                            Vector2 delta = new Vector2(
+                                existingPos.x - sourceLocalPos.x,
+                                existingPos.z - sourceLocalPos.z
+                            );
 
                             if (delta.sqrMagnitude < minDistance * minDistance)
                             {
@@ -296,17 +297,16 @@ public class DrawTrees : MonoBehaviour
                     grid.Add(cell, cellPositions);
                 }
 
-                cellPositions.Add(worldPos);
+                cellPositions.Add(sourceLocalPos);
 
                 Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+
                 float uniformScale = Random.Range(scaleRange.x, scaleRange.y);
                 Vector3 scale = Vector3.one * uniformScale;
 
-                Vector3 treesLocalPos = worldToTreesLocal.MultiplyPoint3x4(worldPos);
-
                 instanceList.Add(new InstanceData
                 {
-                    matrix = Matrix4x4.TRS(treesLocalPos, rotation, scale)
+                    matrix = Matrix4x4.TRS(sourceLocalPos, rotation, scale)
                 });
 
                 placed++;
@@ -325,7 +325,6 @@ public class DrawTrees : MonoBehaviour
             return;
         }
 
-        // El buffer contiene la matriz de transformación de cada árbol y se comparte con los dos materiales.
         instancesBuffer = new ComputeBuffer(instanceCount, InstanceData.Size());
         instancesBuffer.SetData(instanceList);
 

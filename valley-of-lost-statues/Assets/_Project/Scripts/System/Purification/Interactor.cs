@@ -22,10 +22,7 @@ public class Interactor : MonoBehaviour
     #region Acceleration Settings
 
     [Header("Acceleration")]
-    [Tooltip("Cuánto aumenta la velocidad por segundo")]
     public float acceleration = 3f;
-
-    [Tooltip("Límite opcional de velocidad máxima. Pon 0 para que no tenga límite")]
     public float maxSpeed = 0f;
 
     #endregion

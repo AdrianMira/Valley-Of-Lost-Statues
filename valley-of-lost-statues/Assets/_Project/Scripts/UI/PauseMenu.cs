@@ -35,13 +35,12 @@ public class PauseMenu : MonoBehaviour
     public Button playerTabButton;
     public Button itmsTabButton;
 
-    public Color normalColor = new Color(0.7f, 0.7f, 0.7f); // grisito
+    public Color normalColor = new Color(0.7f, 0.7f, 0.7f); // Color de pestaña inactiva.
 
     #endregion
 
     #region ITMS Reference
 
-    // ITMS Reference
     public ITMSController itmsController;
 
     #endregion
@@ -88,11 +87,6 @@ public class PauseMenu : MonoBehaviour
     // Pausa el juego, muestra el menú principal y bloquea las entradas de ITMS desde su controlador.
     public void PauseGame()
     {
-        // if (itmsController != null && itmsController.IsInITMS)
-        // {
-        //     itmsController.ForceExitITMS(0.1f);
-        // }
-
         if (itmsController != null)
             itmsController.isPausedByMenu = true;
 
@@ -143,8 +137,6 @@ public class PauseMenu : MonoBehaviour
     #endregion
 
     #region Controls Menu
-
-    //CONTROLS MENU
 
     // Muestra el panel de controles y oculta el panel principal de pausa.
     public void ShowControls()
@@ -248,7 +240,6 @@ public class PauseMenu : MonoBehaviour
 
     #region Tab Visuals
 
-    // Update button style
     // Actualiza el color visual de las pestañas para indicar qué lista de controles está activa.
     void UpdateTabVisuals(bool playerActive)
     {
@@ -261,11 +252,11 @@ public class PauseMenu : MonoBehaviour
 
         if (playerActive)
         {
-            itmsColors.normalColor = normalColor; // Apagar ITMS
+            itmsColors.normalColor = normalColor; // Apagar ITMS.
         }
         else
         {
-            playerColors.normalColor = normalColor; // Apagar Player
+            playerColors.normalColor = normalColor; // Apagar Player.
         }
 
         playerTabButton.colors = playerColors;

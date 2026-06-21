@@ -18,7 +18,7 @@ public class Target : MonoBehaviour
 
     [Header("VFX")]
     public ParticleSystem highlightVFX; // loop hasta ser golpeado
-    public ParticleSystem hitVFX;       // efecto al golpear
+    public ParticleSystem hitVFX; // efecto al golpear
 
     #endregion
 
@@ -63,9 +63,8 @@ public class Target : MonoBehaviour
     {
         if (highlightVFX != null)
         {
-            // El resaltado queda en loop hasta que Hit() lo detiene.
-            // Se reactiva el resaltado inicial del objetivo.
-            highlightVFX.loop = true;
+            ParticleSystem.MainModule main = highlightVFX.main;
+            main.loop = true;
             highlightVFX.Play();
         }
     }
@@ -140,7 +139,8 @@ public class Target : MonoBehaviour
 
         if (highlightVFX != null)
         {
-            highlightVFX.loop = true;
+            ParticleSystem.MainModule main = highlightVFX.main;
+            main.loop = true;
             highlightVFX.Play();
         }
 

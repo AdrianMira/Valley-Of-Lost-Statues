@@ -14,7 +14,7 @@ public class PlayerController : MonoBehaviour
     [Header("Basic Movement")]
     public float moveSpeed = 6f;
     public float rotationSmooth = 0.12f;
-
+ 
     [Header("Air Control")]
     [Range(0f, 1f)] public float airControlPercent = 0.65f;
 

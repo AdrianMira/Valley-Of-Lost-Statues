@@ -320,7 +320,7 @@ public class BoarBoss : MonoBehaviour
 
         float distanceToPlayer = dir.magnitude;
 
-        float closeness = 1f - Mathf.Clamp01(distanceToPlayer / closeTurnDistance);
+        float closeness = 1f - Mathf.Clamp(distanceToPlayer / closeTurnDistance, 0f, 1f);
 
         float currentRotateSpeed = Mathf.Lerp(
             rotateSpeed,
@@ -359,7 +359,7 @@ public class BoarBoss : MonoBehaviour
             return;
         }
 
-        float normalizedDistance = Mathf.Clamp01(distanceToPlayer / detectionRadius);
+        float normalizedDistance = Mathf.Clamp(distanceToPlayer / detectionRadius, 0f, 1f);
         // La preparación se escala según distancia: cerca carga antes, lejos tarda más.
         float prepTime = Mathf.Lerp(chargingPrepMinTime, chargingPrepBaseTime, normalizedDistance);
 

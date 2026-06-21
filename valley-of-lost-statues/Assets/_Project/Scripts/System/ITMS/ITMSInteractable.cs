@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
 // Objeto manipulable dentro del modo ITMS.
@@ -20,9 +19,9 @@ public class ITMSInteractable : MonoBehaviour
     public bool stayKinematicAfterITMS = false;
 
     [Header("Wall Placement")]
-    public bool placeOnWall = false;           // Si este objeto debe previsualizarse en pared
-    public LayerMask wallMask;                 // Layer(s) de pared válidas
-    public float wallOffset = 0.02f;           // Separación pequeña para que no se meta en la pared
+    public bool placeOnWall = false; // Si este objeto debe previsualizarse en pared.
+    public LayerMask wallMask; // Layer(s) de pared válidas.
+    public float wallOffset = 0.02f; // Separación pequeña para que no se meta en la pared.
 
     [Header("Visuals")]
     public Material defaultMaterial;
@@ -38,8 +37,6 @@ public class ITMSInteractable : MonoBehaviour
     public float snapDistance = 0.5f;
     public float rotationSnapThreshold = 10f;
     public string allowedType = "Default";
-
-
 
     #endregion
 
@@ -65,13 +62,17 @@ public class ITMSInteractable : MonoBehaviour
 
     private ITMSSnapPoint currentSnap = null;
     private Material instancedMaterial;
-    private static ITMSSnapPoint[] cachedSnapPoints;
+    private static ITMSSnapPoint[] snapPoints;
 
     private Vector3 storedCenter;
     private Vector3 storedSize;
 
-    private Camera cachedCamera;
     private RigidbodyConstraints originalConstraints;
+
+    private Ray mouseRay;
+    private bool hasMouseRay = false;
+    private Vector3 mouseWorldPoint;
+    private bool hasMouseWorldPoint = false;
 
     // Shader properties
     private string lightColorProperty;
@@ -91,8 +92,7 @@ public class ITMSInteractable : MonoBehaviour
         // El orden importa: primero materiales/renderers y después datos físicos y de shader.
         InitializeRenderer();
         InitializeColliderData();
-        // ITMSSnapPoint se cachea para evitar búsquedas constantes durante el arrastre.
-        RefreshSnapPointsCache();
+        RefreshSnapPointsList();
         InitializeRigidbody();
         InitializeShaderProperties();
     }
@@ -113,18 +113,17 @@ public class ITMSInteractable : MonoBehaviour
                 Material matInstance = new Material(defaultMaterial);
                 rend.material = matInstance;
 
-                // guardamos una referencia al primero para el resto de lógica antigua
+                // Se guarda el primer material instanciado como referencia principal para cambios de color.
                 if (instancedMaterial == null)
                     instancedMaterial = matInstance;
             }
         }
     }
 
-    // Guarda cámara, collider, posición/rotación inicial y datos del volumen del objeto.
+    // Guarda collider, posición/rotación inicial y datos del volumen del objeto.
     // Estos datos se usan después para mover, resetear y comprobar solapamientos.
     private void InitializeColliderData()
     {
-        cachedCamera = Camera.main;
         selfCollider = GetComponent<Collider>();
 
         initialPosition = transform.position;
@@ -190,29 +189,69 @@ public class ITMSInteractable : MonoBehaviour
     // Solo algunas acciones se procesan si el objeto está seleccionado por ITMSController.
     private void Update()
     {
-        // ITMSController solo calcula la intención de movimiento; este script aplica la posición final.
+        // ITMSController calcula el rayo del ratón y este script aplica la posición final.
         HandlePendingPosition();
         HandleITMSOutline();
-        UpdateSnapColliders();
 
-        if (ShouldProcessSnap())
+        if (isSelected && canSnap)
+        {
+            UpdateSnapColliders();
             ProcessSnap();
+        }
 
         HandleRotationSnapRelease();
         UpdateOutlineColor();
     }
 
-    // Indica si este objeto debe buscar puntos de snap en el frame actual.
-    private bool ShouldProcessSnap()
+    // Aplica la posición pendiente calculada durante el arrastre.
+    // No mueve el objeto si está fijado a un snap o si no puede moverse.
+    private void HandlePendingPosition()
     {
-        return isSelected && canSnap;
+        // Si está snapped, el punto de snap controla la posición y no se aplica movimiento libre.
+        if (!hasPendingPosition || !isSelected || !canMove || isSnapped) return;
+
+        transform.position = pendingTargetPosition;
+        hasPendingPosition = false;
+    }
+
+    // Suaviza el grosor del outline hacia su valor visible u oculto.
+    private void HandleITMSOutline()
+    {
+        if (itmsOutlineInstance == null) return;
+
+        float current = itmsOutlineInstance.GetFloat("_Thickness");
+
+        float target = 0f;
+
+        if (itmsOutlineActive)
+        {
+            target = 0.05f;
+        }
+
+        float newValue = Mathf.MoveTowards(current, target, Time.deltaTime * 0.25f);
+
+        itmsOutlineInstance.SetFloat("_Thickness", newValue);
+    }
+
+    // Actualiza los colliders de todos los puntos de snap para este objeto.
+    private void UpdateSnapColliders()
+    {
+        if (snapPoints == null)
+            RefreshSnapPointsList();
+
+        foreach (var sp in snapPoints)
+        {
+            if (sp == null) continue;
+            // Cada ITMSSnapPoint activa su collider solo si este objeto es compatible y tiene rotación válida.
+            sp.UpdateColliderForObject(this);
+        }
     }
 
     // Gestiona el proceso completo de snap mientras el objeto está seleccionado.
     // Puede conservar el snap actual, liberarlo o buscar uno nuevo compatible.
     private void ProcessSnap()
     {
-        if (!TryGetMouseWorldPoint(out Vector3 mouseWorldPoint))
+        if (!hasMouseWorldPoint)
             return;
 
         if (isSnapped && currentSnap != null)
@@ -235,174 +274,6 @@ public class ITMSInteractable : MonoBehaviour
             ApplySnap(bestSnap);
     }
 
-    // Busca el ITMSSnapPoint compatible más cercano a una posición del mundo.
-    // También valida la rotación requerida por el punto de snap.
-    private ITMSSnapPoint DetectBestSnapCandidateFromPoint(Vector3 cursorWorldPos)
-    {
-        ITMSSnapPoint bestSnap = null;
-        float closestDist = Mathf.Infinity;
-        float bestMatchedRotation = 0f;
-
-        foreach (var sp in cachedSnapPoints)
-        {
-            if (sp == null) continue;
-            // ITMSSnapPoint decide compatibilidad por tipo y descarta puntos ya ocupados.
-            if (!sp.IsCompatible(this) || sp.isOccupied) continue;
-
-            float dist = Vector3.Distance(cursorWorldPos, sp.transform.position);
-            if (dist > sp.snapRadius) continue;
-
-            if (!sp.TryGetMatchingRotation(
-                NormalizeAngle(transform.eulerAngles.y),
-                rotationSnapThreshold,
-                out float matchedRotation))
-                continue;
-
-            if (dist < closestDist)
-            {
-                bestSnap = sp;
-                closestDist = dist;
-                bestMatchedRotation = matchedRotation;
-            }
-        }
-
-        if (bestSnap != null)
-            snappedRotationY = bestMatchedRotation;
-
-        return bestSnap;
-    }
-
-    #endregion
-
-    #region General Helpers
-
-    // Actualiza la caché compartida de ITMSSnapPoint presentes en la escena.
-    public void RefreshSnapPointsCache()
-    {
-        // La caché incluye todos los puntos de snap disponibles actualmente en escena.
-        cachedSnapPoints = FindObjectsByType<ITMSSnapPoint>(FindObjectsSortMode.None);
-    }
-
-    // Devuelve la cámara activa usada para raycasts de ratón, recuperándola si es necesario.
-    private Camera GetActiveCamera()
-    {
-        if (cachedCamera == null)
-            cachedCamera = Camera.main;
-
-        return cachedCamera;
-    }
-
-    // Localiza una propiedad de color tanto con nombre directo como con prefijo de shader.
-    private string ResolveColorProperty(Material material, string baseName)
-    {
-        if (material == null) return null;
-        if (material.HasProperty(baseName)) return baseName;
-        if (material.HasProperty("_" + baseName)) return "_" + baseName;
-        return null;
-    }
-
-    // Cambia el color de iluminación del material instanciado cuando la propiedad existe.
-    private void SetLightColor(Color color)
-    {
-        if (instancedMaterial == null || string.IsNullOrEmpty(lightColorProperty)) return;
-        instancedMaterial.SetColor(lightColorProperty, color);
-    }
-
-    // Restaura el color de iluminación original del material del objeto.
-    private void ResetLightColor()
-    {
-        SetLightColor(originalLightColor);
-    }
-
-    // Aplica un color al material de outline específico de ITMS.
-    private void SetOutlineColor(Color color)
-    {
-        if (itmsOutlineInstance == null || string.IsNullOrEmpty(outlineColorProperty)) return;
-        itmsOutlineInstance.SetColor(outlineColorProperty, color);
-    }
-
-    // Devuelve el outline al color original configurado.
-    private void ResetOutlineColor()
-    {
-        SetOutlineColor(originalOutlineColor);
-    }
-
-    // Intenta construir un rayo desde la cámara activa hasta la posición actual del cursor.
-    private bool TryGetMouseRay(out Ray ray)
-    {
-        Camera cam = GetActiveCamera();
-        if (cam == null || Mouse.current == null)
-        {
-            ray = default;
-            return false;
-        }
-
-        ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
-        return true;
-    }
-
-    // Busca la superficie alcanzada por el cursor ignorando capas que no deben participar.
-    private bool TryGetMouseHit(out RaycastHit hit, float distance = 200f)
-    {
-        hit = default;
-        if (!TryGetMouseRay(out Ray ray)) return false;
-
-        return Physics.Raycast(
-            ray,
-            out hit,
-            distance,
-            ~LayerMask.GetMask("Ignore Raycast", "Player", "Checkpoint")
-        );
-    }
-
-    // Convierte la posición del cursor en un punto del mundo usando raycast.
-    private bool TryGetMouseWorldPoint(out Vector3 worldPoint)
-    {
-        worldPoint = transform.position;
-
-        if (!TryGetMouseHit(out RaycastHit hit))
-            return false;
-
-        worldPoint = hit.point;
-        return true;
-    }
-
-    // Calcula una posición válida sobre pared para objetos configurados con placeOnWall.
-    private bool TryGetWallPlacementPoint(out Vector3 wallPosition)
-    {
-        wallPosition = transform.position;
-
-        if (!placeOnWall)
-            return false;
-
-        if (!TryGetMouseRay(out Ray ray))
-            return false;
-
-        if (Physics.Raycast(ray, out RaycastHit hit, 200f, wallMask))
-        {
-            // El offset separa ligeramente el objeto de la pared para evitar clipping.
-            wallPosition = hit.point + hit.normal * wallOffset;
-            return true;
-        }
-
-        return false;
-    }
-
-    #endregion
-
-    #region Pending Movement and Snap Release
-
-    // Aplica la posición pendiente calculada durante el arrastre.
-    // No mueve el objeto si está fijado a un snap o si no puede moverse.
-    private void HandlePendingPosition()
-    {
-        // Si está snapped, el punto de snap controla la posición y no se aplica movimiento libre.
-        if (!hasPendingPosition || !isSelected || !canMove || isSnapped) return;
-
-        transform.position = pendingTargetPosition;
-        hasPendingPosition = false;
-    }
-
     // Libera el snap si la rotación del objeto deja de coincidir con la rotación encajada.
     private void HandleRotationSnapRelease()
     {
@@ -416,197 +287,59 @@ public class ITMSInteractable : MonoBehaviour
             ReleaseSnap();
     }
 
-    #endregion
-
-    #region ITMS Outline
-
-    // Añade el material de outline ITMS a los renderers objetivo.
-    // ITMSController lo activa al entrar en modo ITMS para marcar objetos manipulables.
-    public void EnableITMSOutline()
-    {
-        if (itmsOutlineMaterial == null || targetRenderers == null || targetRenderers.Length == 0)
-            return;
-
-        // Si ya existe, no volver a añadir
-        if (itmsOutlineInstance != null)
-        {
-            itmsOutlineActive = true;
-            return;
-        }
-
-        // Se crea una instancia propia para animar grosor y color sin modificar el material base.
-        itmsOutlineInstance = new Material(itmsOutlineMaterial);
-        itmsOutlineInstance.SetFloat("_Thickness", 0f);
-
-        if (string.IsNullOrEmpty(outlineColorProperty))
-            outlineColorProperty = ResolveColorProperty(itmsOutlineInstance, "OutlineColor");
-
-        if (!string.IsNullOrEmpty(outlineColorProperty))
-            originalOutlineColor = itmsOutlineInstance.GetColor(outlineColorProperty);
-
-        foreach (var rend in targetRenderers)
-        {
-            if (rend == null) continue;
-
-            var mats = new List<Material>(rend.sharedMaterials);
-
-            if (!mats.Contains(itmsOutlineInstance))
-                mats.Add(itmsOutlineInstance);
-
-            rend.sharedMaterials = mats.ToArray();
-        }
-
-        itmsOutlineActive = true;
-    }
-
-    // Destruye la instancia de material de outline al eliminarse el objeto.
-    private void OnDestroy()
-    {
-        if (itmsOutlineInstance != null)
-        {
-            if (Application.isPlaying)
-                Destroy(itmsOutlineInstance);
-            else
-                DestroyImmediate(itmsOutlineInstance);
-
-            itmsOutlineInstance = null;
-        }
-    }
-
-    // Retira el material de outline de los renderers y destruye su instancia temporal.
-    // ITMSController lo llama al salir de modo ITMS.
-    public void DisableITMSOutline()
-    {
-        itmsOutlineActive = false;
-
-        if (itmsOutlineInstance == null || targetRenderers == null)
-            return;
-
-        foreach (var rend in targetRenderers)
-        {
-            if (rend == null) continue;
-
-            var mats = new List<Material>(rend.sharedMaterials);
-            mats.Remove(itmsOutlineInstance);
-            rend.sharedMaterials = mats.ToArray();
-        }
-
-        if (Application.isPlaying)
-            Destroy(itmsOutlineInstance);
-        else
-            DestroyImmediate(itmsOutlineInstance);
-
-        itmsOutlineInstance = null;
-    }
-
-    // Suaviza el grosor del outline hacia su valor visible u oculto.
-    private void HandleITMSOutline()
+    // Colorea el outline según el estado de validación.
+    // Rojo para solapamiento, amarillo para snap y color original para estado libre.
+    private void UpdateOutlineColor()
     {
         if (itmsOutlineInstance == null) return;
 
-        float current = itmsOutlineInstance.GetFloat("_Thickness");
-        float target = itmsOutlineActive ? 0.05f : 0f;
-        float newValue = Mathf.MoveTowards(current, target, Time.deltaTime * 0.25f);
-
-        itmsOutlineInstance.SetFloat("_Thickness", newValue);
-    }
-
-    #endregion
-
-    #region Selection and Highlight
-
-    // Cambia el material de hover mientras el objeto no está seleccionado.
-    // ITMSController lo usa al pasar el cursor por encima en modo ITMS.
-    public void Highlight(bool on)
-    {
-        if (isSelected) return;
-
-        // El hover cambia material solo si el objeto no está seleccionado.
-        ApplyMaterial(on ? highlightMaterial : defaultMaterial);
-    }
-
-    // Marca el objeto como seleccionado y prepara su estado para el arrastre.
-    // ITMSController lo llama cuando el jugador selecciona este objeto.
-    public void OnSelected()
-    {
-        isSelected = true;
-        ApplyMaterial(highlightMaterial);
-
-        // Durante el arrastre se desactiva el collider propio para evitar autocolisiones en raycasts/validaciones.
-        if (selfCollider != null)
-            selfCollider.enabled = false;
-
-        SnapRotationToStep(45f);
-    }
-
-    // Intenta finalizar el arrastre y restaurar el estado visual/físico del objeto.
-    // Si hay una colocación inválida, mantiene la selección activa.
-    public void OnDeselected()
-    {
         if (isInsideAnother)
         {
-            // ITMSController mantendrá el objeto seleccionado porque la posición no es válida.
-            Debug.Log("No puedes soltar aquí el objeto: Existe colisión con otros objetos de la escena.");
-            ApplyMaterial(highlightMaterial);
-
-            if (currentSnap != null)
-            {
-                // Al liberar snap, el punto vuelve a estar disponible para otros objetos.
-        currentSnap.isOccupied = false;
-                currentSnap = null;
-            }
-
-            return;
+            SetOutlineColor(Color.red);
         }
-
-        isSelected = false;
-        hasPendingPosition = false;
-
-        ApplyMaterial(defaultMaterial);
-        ResetLightColor();
-
-        if (selfCollider != null)
-            selfCollider.enabled = true;
-
-        if (currentSnap != null && !isSnapped)
-            ReleaseSnap();
-
-        // ConfirmCurrentPosition();
-    }
-
-    // Redondea la rotación vertical al múltiplo indicado y elimina inclinaciones.
-    private void SnapRotationToStep(float degrees)
-    {
-        Vector3 euler = transform.eulerAngles;
-        euler.y = Mathf.Round(euler.y / degrees) * degrees;
-        euler.x = 0f;
-        euler.z = 0f;
-        transform.eulerAngles = euler;
+        else if (isSnapped)
+        {
+            SetOutlineColor(Color.yellow);
+        }
+        else
+        {
+            ResetOutlineColor();
+        }
     }
 
     #endregion
 
     #region Position and Reset
 
-    // Calcula la próxima posición del objeto arrastrado.
+    // Calcula la próxima posición del objeto arrastrado usando el rayo calculado por ITMSController.
     // ITMSController lo llama continuamente mientras el objeto está en estado Dragging.
-    public void SetTargetPosition()
+    public void SetTargetPosition(Ray newMouseRay)
     {
+        mouseRay = newMouseRay;
+        hasMouseRay = true;
+
+        hasMouseWorldPoint = Physics.Raycast(mouseRay, out RaycastHit mouseHit, 200f, ~LayerMask.GetMask("Ignore Raycast", "Player", "Checkpoint"));
+
+        if (hasMouseWorldPoint)
+            mouseWorldPoint = mouseHit.point;
+
         if (!canMove) return;
 
         Vector3 finalPos = transform.position;
 
-        // CASO 1: objeto de pared
-        if (placeOnWall && TryGetWallPlacementPoint(out Vector3 wallPos))
+        // Objeto de pared.
+        if (placeOnWall && Physics.Raycast(mouseRay, out RaycastHit wallHit, 200f, wallMask))
         {
-            finalPos = wallPos;
+            // El offset separa ligeramente el objeto de la pared para evitar clipping.
+            finalPos = wallHit.point + wallHit.normal * wallOffset;
         }
-        // CASO 2: objeto normal (suelo / superficies generales)
+        // Objeto normal, suelo o superficies generales.
         else
         {
             Vector3 candidatePoint = transform.position;
-            if (TryGetMouseWorldPoint(out Vector3 mousePoint))
-                candidatePoint = mousePoint;
+
+            if (hasMouseWorldPoint)
+                candidatePoint = mouseWorldPoint;
 
             Ray downRay = new Ray(candidatePoint + Vector3.up * 5f, Vector3.down);
 
@@ -693,42 +426,33 @@ public class ITMSInteractable : MonoBehaviour
 
     #region Snap System
 
-    // Actualiza los colliders de todos los puntos de snap para este objeto.
-    private void UpdateSnapColliders()
+    // Actualiza la lista compartida de ITMSSnapPoint presentes en la escena.
+    public void RefreshSnapPointsList()
     {
-        if (cachedSnapPoints == null) return;
-
-        foreach (var sp in cachedSnapPoints)
-        {
-            if (sp == null) continue;
-            // Cada ITMSSnapPoint activa su collider solo si este objeto es compatible y tiene rotación válida.
-            sp.UpdateColliderForObject(this);
-        }
+        snapPoints = FindObjectsByType<ITMSSnapPoint>(FindObjectsSortMode.None);
     }
 
-    // Busca el punto de snap compatible más cercano usando el cursor o la posición actual.
-    private ITMSSnapPoint DetectBestSnapCandidate()
+    // Busca el ITMSSnapPoint compatible más cercano a una posición del mundo.
+    // También valida la rotación requerida por el punto de snap.
+    private ITMSSnapPoint DetectBestSnapCandidateFromPoint(Vector3 cursorWorldPos)
     {
-        Vector3 cursorWorldPos = transform.position;
-        if (TryGetMouseWorldPoint(out Vector3 mousePoint))
-            cursorWorldPos = mousePoint;
+        if (snapPoints == null)
+            RefreshSnapPointsList();
 
         ITMSSnapPoint bestSnap = null;
         float closestDist = Mathf.Infinity;
         float bestMatchedRotation = 0f;
 
-        foreach (var sp in cachedSnapPoints)
+        foreach (var sp in snapPoints)
         {
             if (sp == null) continue;
+            // ITMSSnapPoint decide compatibilidad por tipo y descarta puntos ya ocupados.
             if (!sp.IsCompatible(this) || sp.isOccupied) continue;
 
             float dist = Vector3.Distance(cursorWorldPos, sp.transform.position);
             if (dist > sp.snapRadius) continue;
 
-            if (!sp.TryGetMatchingRotation(
-                NormalizeAngle(transform.eulerAngles.y),
-                rotationSnapThreshold,
-                out float matchedRotation))
+            if (!sp.TryGetMatchingRotation(NormalizeAngle(transform.eulerAngles.y), rotationSnapThreshold, out float matchedRotation))
                 continue;
 
             if (dist < closestDist)
@@ -748,18 +472,15 @@ public class ITMSInteractable : MonoBehaviour
     // Detecta directamente un punto de snap bajo el cursor y valida compatibilidad/rotación.
     private ITMSSnapPoint DetectSnapByMouse()
     {
-        if (!TryGetMouseRay(out Ray ray))
+        if (!hasMouseRay)
             return null;
 
-        if (Physics.Raycast(ray, out RaycastHit hit, 200f))
+        if (Physics.Raycast(mouseRay, out RaycastHit hit, 200f))
         {
             ITMSSnapPoint sp = hit.collider.GetComponent<ITMSSnapPoint>();
             if (sp != null && sp.IsCompatible(this) && !sp.isOccupied)
             {
-                if (sp.TryGetMatchingRotation(
-                    NormalizeAngle(transform.eulerAngles.y),
-                    rotationSnapThreshold,
-                    out float matchedRotation))
+                if (sp.TryGetMatchingRotation(NormalizeAngle(transform.eulerAngles.y), rotationSnapThreshold, out float matchedRotation))
                 {
                     snappedRotationY = matchedRotation;
                     return sp;
@@ -810,13 +531,176 @@ public class ITMSInteractable : MonoBehaviour
 
     #endregion
 
-    #region Utilities and Gizmos
+    #region Selection and Highlight
 
-    // Convierte un ángulo al rango entre 0 y 360 grados.
-    private static float NormalizeAngle(float angle)
+    // Cambia el material de hover mientras el objeto no está seleccionado.
+    // ITMSController lo usa al pasar el cursor por encima en modo ITMS.
+    public void Highlight(bool on)
     {
-        angle %= 360f;
-        return angle < 0f ? angle + 360f : angle;
+        if (isSelected) return;
+
+        // El hover cambia material solo si el objeto no está seleccionado.
+        ApplyMaterial(on ? highlightMaterial : defaultMaterial);
+    }
+
+    // Marca el objeto como seleccionado y prepara su estado para el arrastre.
+    // ITMSController lo llama cuando el jugador selecciona este objeto.
+    public void OnSelected()
+    {
+        isSelected = true;
+        ApplyMaterial(highlightMaterial);
+
+        hasMouseRay = false;
+        hasMouseWorldPoint = false;
+
+        // Durante el arrastre se desactiva el collider propio para evitar autocolisiones en raycasts/validaciones.
+        if (selfCollider != null)
+            selfCollider.enabled = false;
+
+        SnapRotationToStep(45f);
+    }
+
+    // Intenta finalizar el arrastre y restaurar el estado visual/físico del objeto.
+    // Si hay una colocación inválida, mantiene la selección activa.
+    public void OnDeselected()
+    {
+        if (isInsideAnother)
+        {
+            // ITMSController mantendrá el objeto seleccionado porque la posición no es válida.
+            Debug.Log("No puedes soltar aquí el objeto: Existe colisión con otros objetos de la escena.");
+            ApplyMaterial(highlightMaterial);
+
+            if (currentSnap != null)
+            {
+                // Al liberar snap, el punto vuelve a estar disponible para otros objetos.
+                currentSnap.isOccupied = false;
+                currentSnap = null;
+            }
+
+            return;
+        }
+
+        isSelected = false;
+        hasPendingPosition = false;
+        hasMouseRay = false;
+        hasMouseWorldPoint = false;
+
+        ApplyMaterial(defaultMaterial);
+        ResetLightColor();
+
+        if (selfCollider != null)
+            selfCollider.enabled = true;
+
+        if (currentSnap != null && !isSnapped)
+            ReleaseSnap();
+
+        // ConfirmCurrentPosition();
+    }
+
+    // Redondea la rotación vertical al múltiplo indicado y elimina inclinaciones.
+    private void SnapRotationToStep(float degrees)
+    {
+        Vector3 euler = transform.eulerAngles;
+        euler.y = Mathf.Round(euler.y / degrees) * degrees;
+        euler.x = 0f;
+        euler.z = 0f;
+        transform.eulerAngles = euler;
+    }
+
+    #endregion
+
+    #region ITMS Outline
+
+    // Añade el material de outline ITMS a los renderers objetivo.
+    // ITMSController lo activa al entrar en modo ITMS para marcar objetos manipulables.
+    public void EnableITMSOutline()
+    {
+        if (itmsOutlineMaterial == null || targetRenderers == null || targetRenderers.Length == 0)
+            return;
+
+        // Si ya existe, no volver a añadir.
+        if (itmsOutlineInstance != null)
+        {
+            itmsOutlineActive = true;
+            return;
+        }
+
+        // Se crea una instancia propia para animar grosor y color sin modificar el material base.
+        itmsOutlineInstance = new Material(itmsOutlineMaterial);
+        itmsOutlineInstance.SetFloat("_Thickness", 0f);
+
+        if (string.IsNullOrEmpty(outlineColorProperty))
+            outlineColorProperty = ResolveColorProperty(itmsOutlineInstance, "OutlineColor");
+
+        if (!string.IsNullOrEmpty(outlineColorProperty))
+            originalOutlineColor = itmsOutlineInstance.GetColor(outlineColorProperty);
+
+        foreach (var rend in targetRenderers)
+        {
+            if (rend == null) continue;
+
+            var mats = new List<Material>(rend.sharedMaterials);
+
+            if (!mats.Contains(itmsOutlineInstance))
+                mats.Add(itmsOutlineInstance);
+
+            rend.sharedMaterials = mats.ToArray();
+        }
+
+        itmsOutlineActive = true;
+    }
+
+    // Retira el material de outline de los renderers y destruye su instancia temporal.
+    // ITMSController lo llama al salir de modo ITMS.
+    public void DisableITMSOutline()
+    {
+        itmsOutlineActive = false;
+
+        if (itmsOutlineInstance == null || targetRenderers == null)
+            return;
+
+        foreach (var rend in targetRenderers)
+        {
+            if (rend == null) continue;
+
+            var mats = new List<Material>(rend.sharedMaterials);
+            mats.Remove(itmsOutlineInstance);
+            rend.sharedMaterials = mats.ToArray();
+        }
+
+        if (Application.isPlaying)
+            Destroy(itmsOutlineInstance);
+        else
+            DestroyImmediate(itmsOutlineInstance);
+
+        itmsOutlineInstance = null;
+    }
+
+    // Destruye la instancia de material de outline al eliminarse el objeto.
+    private void OnDestroy()
+    {
+        if (itmsOutlineInstance != null)
+        {
+            if (Application.isPlaying)
+                Destroy(itmsOutlineInstance);
+            else
+                DestroyImmediate(itmsOutlineInstance);
+
+            itmsOutlineInstance = null;
+        }
+    }
+
+    #endregion
+
+    #region Material and Shader Helpers
+
+    // Localiza una propiedad de color tanto con nombre directo como con prefijo de shader.
+    private string ResolveColorProperty(Material material, string baseName)
+    {
+        if (material == null) return null;
+        if (material.HasProperty(baseName)) return baseName;
+        if (material.HasProperty("_" + baseName)) return "_" + baseName;
+        return null;
     }
 
     // Instancia y aplica un material a los renderers objetivo.
@@ -846,39 +730,35 @@ public class ITMSInteractable : MonoBehaviour
         }
     }
 
-    // Colorea el outline según el estado de validación.
-    // Rojo para solapamiento, amarillo para snap y color original para estado libre.
-    private void UpdateOutlineColor()
+    // Cambia el color de iluminación del material instanciado cuando la propiedad existe.
+    private void SetLightColor(Color color)
     {
-        if (itmsOutlineInstance == null) return;
-
-        if (isInsideAnother)
-        {
-            SetOutlineColor(Color.red);
-        }
-        else if (isSnapped)
-        {
-            SetOutlineColor(Color.yellow);
-        }
-        else
-        {
-            ResetOutlineColor();
-        }
+        if (instancedMaterial == null || string.IsNullOrEmpty(lightColorProperty)) return;
+        instancedMaterial.SetColor(lightColorProperty, color);
     }
 
-    // Dibuja en escena el volumen usado para comprobar colocación y solapamientos.
-    private void OnDrawGizmos()
+    // Restaura el color de iluminación original del material del objeto.
+    private void ResetLightColor()
     {
-        if (storedSize == Vector3.zero) return;
-
-        Vector3 pos = (Application.isPlaying && hasPendingPosition) ? pendingTargetPosition : transform.position;
-        Quaternion rot = transform.rotation;
-        Vector3 scaledSize = Vector3.Scale(storedSize, transform.lossyScale);
-
-        Gizmos.matrix = Matrix4x4.TRS(pos, rot, Vector3.one);
-        Gizmos.color = Color.white;
-        Gizmos.DrawWireCube(storedCenter, scaledSize);
+        SetLightColor(originalLightColor);
     }
+
+    // Aplica un color al material de outline específico de ITMS.
+    private void SetOutlineColor(Color color)
+    {
+        if (itmsOutlineInstance == null || string.IsNullOrEmpty(outlineColorProperty)) return;
+        itmsOutlineInstance.SetColor(outlineColorProperty, color);
+    }
+
+    // Devuelve el outline al color original configurado.
+    private void ResetOutlineColor()
+    {
+        SetOutlineColor(originalOutlineColor);
+    }
+
+    #endregion
+
+    #region Collision and Gizmos
 
     // Comprueba si una posición propuesta invade colliders externos del escenario.
     private bool IsInsideAnotherObject(Vector3 testPosition)
@@ -890,13 +770,14 @@ public class ITMSInteractable : MonoBehaviour
         Vector3 scaledSize = Vector3.Scale(storedSize, transform.lossyScale) * 0.98f;
 
         Collider[] hits = Physics.OverlapBox(
-            testPosition + rot * storedCenter,
-            scaledSize * 0.5f,
-            rot,
-            ~0,
+            testPosition + rot * storedCenter, // Centro de la caja.
+            scaledSize * 0.5f, // half extents -> Se recibe la mitad de la caja.
+            rot, // Rotación de la caja.
+            ~0, // Layers de la caja.
             QueryTriggerInteraction.Ignore
         );
 
+        // Ignorar los colliders del propio objeto.
         Collider[] ownColliders = GetComponentsInChildren<Collider>();
 
         foreach (var h in hits)
@@ -919,6 +800,31 @@ public class ITMSInteractable : MonoBehaviour
         }
 
         return false;
+    }
+
+    // Dibuja en escena el volumen usado para comprobar colocación y solapamientos.
+    private void OnDrawGizmos()
+    {
+        if (storedSize == Vector3.zero) return;
+
+        Vector3 pos = (Application.isPlaying && hasPendingPosition) ? pendingTargetPosition : transform.position;
+        Quaternion rot = transform.rotation;
+        Vector3 scaledSize = Vector3.Scale(storedSize, transform.lossyScale);
+
+        Gizmos.matrix = Matrix4x4.TRS(pos, rot, Vector3.one);
+        Gizmos.color = Color.white;
+        Gizmos.DrawWireCube(storedCenter, scaledSize);
+    }
+
+    #endregion
+
+    #region Utilities
+
+    // Convierte un ángulo al rango entre 0 y 360 grados.
+    private static float NormalizeAngle(float angle)
+    {
+        angle %= 360f;
+        return angle < 0f ? angle + 360f : angle;
     }
 
     #endregion

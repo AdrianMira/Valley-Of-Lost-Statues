@@ -107,14 +107,11 @@ public class CombatController : MonoBehaviour
 
     [Header("Trajectory Visualization")]
     [SerializeField] private LineRenderer trajectoryLine;
-    [SerializeField] private int trajectoryPoints = 50;
-    [SerializeField] private float timeStep = 0.05f;
 
     #endregion
 
     #region Runtime State
 
-    private bool isAiming;
     private bool aimValid;
     private bool kickPressed;
 
@@ -199,7 +196,6 @@ public class CombatController : MonoBehaviour
 
         currentState = CombatState.Aiming;
 
-        isAiming = true;
         aimValid = true;
         currentCharge = 0f;
 
@@ -246,14 +242,12 @@ public class CombatController : MonoBehaviour
 
         if (shootCoroutine != null) StopCoroutine(shootCoroutine);
 
-        // Se conserva la dirección antes de limpiar el apuntado para mantener el objetivo seleccionado.
-        // La dirección se guarda antes de limpiar el apuntado para no perder el autoaim seleccionado.
+        // Guarda la dirección antes de limpiar el apuntado para mantener el autoaim seleccionado.
         cachedShootDirection = GetShootDirection();
 
         currentState = CombatState.Shooting;
         shootCoroutine = StartCoroutine(FreezeThenShoot());
 
-        isAiming = false;
         aimValid = false;
         currentAutoAimTarget = null;
 
@@ -302,10 +296,9 @@ public class CombatController : MonoBehaviour
         {
             if (player.isGrounded)
             {
-                isAiming = true;
                 player.isAimingExternally = true;
 
-                AimHighlight[] allHighlights = FindObjectsOfType<AimHighlight>();
+                AimHighlight[] allHighlights = FindObjectsByType<AimHighlight>(FindObjectsSortMode.None);
                 foreach (AimHighlight h in allHighlights)
                 {
                     h.SetHighlightState(AimHighlight.HighlightState.Normal);
@@ -316,10 +309,9 @@ public class CombatController : MonoBehaviour
             }
             else
             {
-                isAiming = false;
                 player.isAimingExternally = false;
 
-                AimHighlight[] allHighlights = FindObjectsOfType<AimHighlight>();
+                AimHighlight[] allHighlights = FindObjectsByType<AimHighlight>(FindObjectsSortMode.None);
                 foreach (AimHighlight h in allHighlights)
                 {
                     h.SetHighlightState(AimHighlight.HighlightState.Off);
@@ -328,10 +320,9 @@ public class CombatController : MonoBehaviour
         }
         else
         {
-            isAiming = false;
             player.isAimingExternally = false;
 
-            AimHighlight[] allHighlights = FindObjectsOfType<AimHighlight>();
+            AimHighlight[] allHighlights = FindObjectsByType<AimHighlight>(FindObjectsSortMode.None);
             foreach (AimHighlight h in allHighlights)
             {
                 h.SetHighlightState(AimHighlight.HighlightState.Off);
@@ -524,7 +515,6 @@ public class CombatController : MonoBehaviour
 
         if (currentState == CombatState.Aiming)
         {
-            isAiming = false;
             aimValid = false;
             currentCharge = 0f;
             currentAutoAimTarget = null;
@@ -609,7 +599,7 @@ public class CombatController : MonoBehaviour
 
         if (Mouse.current == null) return;
 
-        // Utilizar un rayo desde el raton para calcular los colliders de los objetos que reciben autoaim mediante una esfera.
+        // Usa un rayo desde el ratón para calcular los objetivos que reciben autoaim dentro de una esfera.
         Ray ray = mainCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
         Vector3 targetPoint = Vector3.zero;
 
@@ -637,7 +627,7 @@ public class CombatController : MonoBehaviour
         Transform closestTarget = GetClosestTargetToCursor(hits);
         currentAutoAimTarget = closestTarget;
 
-        // Con AutoAim.
+        // Con autoaim.
         if (closestTarget != null)
         {
             AimHighlight focusedHighlight = closestTarget.GetComponentInChildren<AimHighlight>();
@@ -665,7 +655,7 @@ public class CombatController : MonoBehaviour
                 bowArmAim.SetAimPoint(targetPoint);
             }
         }
-        //Sin AutoAim.
+        // Sin autoaim.
         else
         {
             Plane plane = new Plane(Vector3.up, transform.position);
@@ -784,7 +774,6 @@ public class CombatController : MonoBehaviour
         if (currentState == CombatState.Aiming)
             currentState = CombatState.Idle;
 
-        isAiming = false;
         aimValid = false;
         currentCharge = 0f;
         kickPressed = false;

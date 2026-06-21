@@ -11,13 +11,8 @@ public class BossCrystalPurification : MonoBehaviour
     #region Purification Settings
 
     [Header("Purification Settings")]
-    [Tooltip("Tiempo total base para llegar al 100%")]
     public float purificationTime = 16f;
-
-    [Tooltip("Cuánto baja por segundo cuando el jugador sale del área")]
     public float decaySpeed = 2f;
-
-    [Tooltip("Multiplicador de velocidad cuando el boss está negro")]
     public float stunnedPurificationMultiplier = 2f;
 
     [Range(0f, 100f)] public float purificationPercent = 0f;
@@ -292,7 +287,7 @@ public class BossCrystalPurification : MonoBehaviour
         {
             elapsedTime += Time.deltaTime;
 
-            float t = Mathf.Clamp01(elapsedTime / environmentTransitionDuration);
+            float t = Mathf.Clamp(elapsedTime / environmentTransitionDuration, 0f, 1f);
             t = Mathf.SmoothStep(0f, 1f, t);
 
             // Cambiar fog lentamente

@@ -33,11 +33,10 @@ public class ITMSController : MonoBehaviour
 
     [Header("References")]
     public Camera playerCamera;
-    public MonoBehaviour playerController;
+    public PlayerController playerController;
     public IsometricCameraPivot cameraPivot;
 
-    private PlayerController cachedPlayerController;
-    private Animator cachedAnimator;
+    private Animator animator;
 
     #endregion
 
@@ -75,6 +74,7 @@ public class ITMSController : MonoBehaviour
     private ITMSInteractable currentTarget;
     private ITMSInteractable hoveredTarget;
     private Quaternion targetRotation;
+    private Ray mouseRay;
 
     private readonly List<ITMSInteractable> interactables = new();
 
@@ -84,8 +84,7 @@ public class ITMSController : MonoBehaviour
 
     #region Unity Lifecycle
 
-    // Inicializa controles, cámara, referencias del jugador, Animator y caché de objetos manipulables.
-    // PlayerController se guarda en caché para poder bloquear movimiento y VFX al entrar o salir de ITMS.
+    // Inicializa controles, cámara, referencias del jugador, Animator y lista de objetos manipulables.
     private void Awake()
     {
         // PlayerControls contiene tanto el mapa normal del jugador como el mapa específico de ITMS.
@@ -94,15 +93,10 @@ public class ITMSController : MonoBehaviour
         if (playerCamera == null)
             playerCamera = Camera.main;
 
-        // Se cachea PlayerController para acceder rápido a grounded, slope, VFX y bloqueo de movimiento.
-        cachedPlayerController = playerController as PlayerController;
-        if (cachedPlayerController == null && playerController != null)
-            cachedPlayerController = playerController.GetComponent<PlayerController>();
-
         if (playerController != null)
-            cachedAnimator = playerController.GetComponent<Animator>();
+            animator = playerController.GetComponent<Animator>();
 
-        RefreshInteractablesCache();
+        RefreshInteractablesList();
     }
 
     // Activa el mapa de controles del jugador y registra los callbacks de entrada, selección, reset, rotación y salida.
@@ -138,22 +132,51 @@ public class ITMSController : MonoBehaviour
         if (isPausedByMenu)
             return;
 
+        if (currentState == ITMSState.Inactive || currentState == ITMSState.Exiting)
+            return;
+
+        HandleCameraInput();
+
+        if (playerCamera == null || Mouse.current == null)
+            return;
+
+        mouseRay = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+
         switch (currentState)
         {
-            case ITMSState.Inactive:
-            case ITMSState.Exiting:
-                return;
-
             case ITMSState.Idle:
-                HandleCameraInput();
-                if (TryGetMouseRay(out Ray idleRay))
-                    HandleHover(idleRay);
+                if (Physics.Raycast(mouseRay, out RaycastHit hoverHit, maxDistance, ~LayerMask.GetMask("Checkpoint"), QueryTriggerInteraction.Ignore))
+                {
+                    ITMSInteractable interactable = hoverHit.collider.GetComponent<ITMSInteractable>();
+
+                    if (interactable != hoveredTarget)
+                    {
+                        hoveredTarget?.Highlight(false);
+                        hoveredTarget = interactable;
+                        hoveredTarget?.Highlight(true);
+                    }
+                }
+                else
+                {
+                    ClearHover();
+                }
                 break;
 
             case ITMSState.Dragging:
-                HandleCameraInput();
-                if (TryGetMouseRay(out Ray dragRay))
-                    HandleCurrentTargetMovement(dragRay);
+                if (currentTarget == null)
+                    return;
+
+                if (Physics.Raycast(mouseRay, out _, maxDistance, ~0))
+                    currentTarget.SetTargetPosition(mouseRay);
+
+                if (currentTarget.canRotate && !currentTarget.IsSnapped)
+                {
+                    currentTarget.transform.rotation = Quaternion.RotateTowards(
+                        currentTarget.transform.rotation,
+                        targetRotation,
+                        rotationSpeed * Time.deltaTime
+                    );
+                }
                 break;
         }
     }
@@ -170,45 +193,14 @@ public class ITMSController : MonoBehaviour
 
     #endregion
 
-    #region Interaction Cache and Raycast Helpers
+    #region Interaction List
 
     // Reconstruye la lista de objetos ITMSInteractable presentes en escena.
-    private void RefreshInteractablesCache()
+    private void RefreshInteractablesList()
     {
         interactables.Clear();
         // ITMSInteractable expone física, selección, reset, snap, outline y posición objetivo.
         interactables.AddRange(FindObjectsByType<ITMSInteractable>(FindObjectsSortMode.None));
-    }
-
-    // Intenta crear un rayo desde la cámara hasta la posición actual del ratón.
-    private bool TryGetMouseRay(out Ray ray)
-    {
-        if (playerCamera == null || Mouse.current == null)
-        {
-            ray = default;
-            return false;
-        }
-
-        ray = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
-        return true;
-    }
-
-    // Busca un ITMSInteractable bajo el cursor usando raycast.
-    // Ignora la capa Checkpoint para no interferir con los checkpoints del jugador.
-    private bool TryGetInteractableUnderMouse(out ITMSInteractable interactable)
-    {
-        interactable = null;
-
-        if (!TryGetMouseRay(out Ray ray))
-            return false;
-
-        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, ~LayerMask.GetMask("Checkpoint"), QueryTriggerInteraction.Ignore))
-        {
-            interactable = hit.collider.GetComponent<ITMSInteractable>();
-            return interactable != null;
-        }
-
-        return false;
     }
 
     // Bloquea o libera la física de todos los interactuables registrados.
@@ -263,56 +255,11 @@ public class ITMSController : MonoBehaviour
 
     #region Hover Feedback
 
-    // Detecta el interactuable bajo el cursor y actualiza su highlight visual.
-    private void HandleHover(Ray ray)
-    {
-        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, ~LayerMask.GetMask("Checkpoint"), QueryTriggerInteraction.Ignore))
-        {
-            ITMSInteractable interactable = hit.collider.GetComponent<ITMSInteractable>();
-
-            if (interactable != hoveredTarget)
-            {
-                // ITMSInteractable gestiona su propio feedback visual de hover.
-                hoveredTarget?.Highlight(false);
-                hoveredTarget = interactable;
-                hoveredTarget?.Highlight(true);
-            }
-        }
-        else
-        {
-            ClearHover();
-        }
-    }
-
     // Limpia el resaltado del interactuable actualmente señalado por el cursor.
     private void ClearHover()
     {
         hoveredTarget?.Highlight(false);
         hoveredTarget = null;
-    }
-
-    #endregion
-
-    #region Current Target Movement and Rotation
-
-    // Actualiza el objeto que se está arrastrando.
-    // Mueve el target mediante ITMSInteractable y rota suavemente hacia targetRotation si puede rotar.
-    private void HandleCurrentTargetMovement(Ray ray)
-    {
-        if (currentTarget == null) return;
-
-        if (Physics.Raycast(ray, out _, maxDistance, ~0))
-            // ITMSInteractable calcula su posición objetivo según el cursor y sus reglas internas.
-            currentTarget.SetTargetPosition();
-
-        if (currentTarget.canRotate && !currentTarget.IsSnapped)
-        {
-            currentTarget.transform.rotation = Quaternion.RotateTowards(
-                currentTarget.transform.rotation,
-                targetRotation,
-                rotationSpeed * Time.deltaTime
-            );
-        }
     }
 
     #endregion
@@ -331,8 +278,8 @@ public class ITMSController : MonoBehaviour
         if (!canEnterITMS)
             return;
 
-        if (cachedPlayerController != null &&
-            (cachedPlayerController.isOnSteepSlope || !cachedPlayerController.isGrounded))
+        if (playerController != null &&
+            (playerController.isOnSteepSlope || !playerController.isGrounded))
             return;
 
         EnterITMSMode();
@@ -371,7 +318,7 @@ public class ITMSController : MonoBehaviour
             return;
 
         // Al entrar en ITMS se detienen las pisadas del PlayerController.
-        cachedPlayerController?.StopCurrentVFX();
+        playerController?.StopCurrentVFX();
 
         // Se cambia del mapa Player al mapa ITMS para evitar controles simultáneos.
         controls.Player.Disable();
@@ -380,10 +327,10 @@ public class ITMSController : MonoBehaviour
         if (playerController != null)
             playerController.enabled = false;
 
-        if (cachedAnimator != null)
+        if (animator != null)
         {
-            cachedAnimator.SetLayerWeight(1, 1f);
-            cachedAnimator.SetBool("IsInITMS", true);
+            animator.SetLayerWeight(1, 1f);
+            animator.SetBool("IsInITMS", true);
         }
 
         if (cameraPivot != null)
@@ -394,7 +341,12 @@ public class ITMSController : MonoBehaviour
                 cameraPivot.virtualCamera.Priority = 20;
 
             // La cámara ITMS se recoloca desde la posición actual de la cámara del jugador.
-            cameraPivot.ResetPivot(playerCamera != null ? playerCamera.transform.position : Vector3.zero);
+            Vector3 cameraPosition = Vector3.zero;
+
+            if (playerCamera != null)
+                cameraPosition = playerCamera.transform.position;
+
+            cameraPivot.ResetPivot(cameraPosition);
         }
 
         if (itmsParticles != null)
@@ -404,7 +356,7 @@ public class ITMSController : MonoBehaviour
             itmsParticles.Play();
         }
 
-        RefreshInteractablesCache();
+        RefreshInteractablesList();
         // Mientras se manipulan, los objetos se vuelven kinematic para evitar interferencias físicas.
         SetInteractablesKinematic(true);
         SetInteractablesOutline(true);
@@ -430,7 +382,7 @@ public class ITMSController : MonoBehaviour
         canEnterITMS = false;
 
         // Al salir de ITMS se permite que PlayerController vuelva a reproducir VFX de pisadas si corresponde.
-        cachedPlayerController?.StartCurrentVFX();
+        playerController?.StartCurrentVFX();
 
         controls.ITMS.Disable();
         controls.Player.Enable();
@@ -458,7 +410,11 @@ public class ITMSController : MonoBehaviour
             itmsParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
-        DeselectCurrentImmediate();
+        if (currentTarget != null)
+        {
+            currentTarget.OnDeselected();
+            currentTarget = null;
+        }
         ClearHover();
         SetInteractablesOutline(false);
     }
@@ -474,19 +430,19 @@ public class ITMSController : MonoBehaviour
     // Bloquea movimiento durante la animación de salida y después reactiva el control normal.
     private IEnumerator ExitITMSRoutine(float exitDuration)
     {
-        if (cachedPlayerController != null)
-            cachedPlayerController.canMove = false;
+        if (playerController != null)
+            playerController.canMove = false;
 
-        if (cachedAnimator != null)
-            cachedAnimator.SetBool("IsInITMS", false);
+        if (animator != null)
+            animator.SetBool("IsInITMS", false);
 
         yield return new WaitForSeconds(exitDuration);
 
-        if (cachedAnimator != null)
-            cachedAnimator.SetLayerWeight(1, 0f);
+        if (animator != null)
+            animator.SetLayerWeight(1, 0f);
 
-        if (cachedPlayerController != null)
-            cachedPlayerController.canMove = true;
+        if (playerController != null)
+            playerController.canMove = true;
 
         ChangeState(ITMSState.Inactive);
 
@@ -529,10 +485,19 @@ public class ITMSController : MonoBehaviour
     // Selecciona el interactuable bajo el cursor, guarda su rotación y cambia al estado Dragging.
     private void TrySelectObject()
     {
-        if (!TryGetInteractableUnderMouse(out ITMSInteractable interactable))
+        if (playerCamera == null || Mouse.current == null)
             return;
 
-        currentTarget = interactable;
+        mouseRay = playerCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+
+        if (!Physics.Raycast(mouseRay, out RaycastHit hit, maxDistance, ~LayerMask.GetMask("Checkpoint"), QueryTriggerInteraction.Ignore))
+            return;
+
+        currentTarget = hit.collider.GetComponent<ITMSInteractable>();
+
+        if (currentTarget == null)
+            return;
+
         // ITMSInteractable guarda su estado inicial y prepara el arrastre.
         currentTarget.OnSelected();
         targetRotation = currentTarget.transform.rotation;
@@ -563,14 +528,6 @@ public class ITMSController : MonoBehaviour
         ChangeState(ITMSState.Idle);
     }
 
-    // Deselecciona el objeto actual sin validar colocación.
-    // Se usa al salir o resetear el modo ITMS.
-    private void DeselectCurrentImmediate()
-    {
-        currentTarget?.OnDeselected();
-        currentTarget = null;
-    }
-
     // Devuelve el objeto arrastrado a su estado inicial y cancela su selección.
     private void OnResetPerformed(InputAction.CallbackContext ctx)
     {
@@ -583,7 +540,11 @@ public class ITMSController : MonoBehaviour
         currentTarget.ResetToInitial();
         targetRotation = currentTarget.transform.rotation;
 
-        DeselectCurrentImmediate();
+        if (currentTarget != null)
+        {
+            currentTarget.OnDeselected();
+            currentTarget = null;
+        }
         ChangeState(ITMSState.Idle);
     }
 

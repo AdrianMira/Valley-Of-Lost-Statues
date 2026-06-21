@@ -82,6 +82,6 @@ Material:
     - _Color: {r: 0.2713154, g: 0.6320754, b: 0.33366895, a: 1}
     - _WindDirection: {r: 9.17, g: 90, b: 0, a: 0}
     - _colorLine: {r: 0.089622594, g: 0.6763268, b: 1, a: 1}
-    - _position: {r: 26.05675, g: 7.0704274, b: 157.69212, a: 0}
+    - _position: {r: 9.59288, g: 10.83352, b: 54.776222, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

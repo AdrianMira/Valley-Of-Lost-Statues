@@ -17,8 +17,6 @@ public class PlatformMovement : MonoBehaviour
 
     [Header("Velocidad")]
     public float moveDuration = 1.5f;
-
-    [Tooltip("Curva de movimiento: X = progreso, Y = suavizado")]
     public AnimationCurve movementCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     #endregion

@@ -1269,11 +1269,6 @@ public class EnemyController : MonoBehaviour
 
     #region Utilities
 
-    // private bool CanReceiveKick()
-    // {
-    //     return IsAlive && !isBeingKicked;
-    // }
-
     // Comprueba que el NavMeshAgent existe y está activo antes de usarlo.
     protected bool IsAgentValid()
     {
@@ -1293,7 +1288,6 @@ public class EnemyController : MonoBehaviour
         attackState = AttackState.None;
         isAttacking = false;
         attackTimer = 0f;
-        //provokedTimer = 0f;
         attackCooldownTimer = 0f;
 
         if (attackVFX != null)

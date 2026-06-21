@@ -10,11 +10,11 @@ public class DrawGrass : MonoBehaviour
     #region Rendering Settings
 
     [Header("Rendering")]
-    public Mesh mesh; // El mesh de la hierba
-    public Material material; // Material que usará el shader instanced
-    public float density = 10f; // Hierbas por unidad de área
-    public float minGreen = 0f; // Umbral mínimo para generar hierba
-    private int instanceCount = 0; // Número de hierbas generadas
+    public Mesh mesh; // El mesh de la hierba.
+    public Material material; // Material que usará el shader instanced.
+    public float density = 10f; // Hierbas por unidad de área.
+    public float minGreen = 0f; // Umbral mínimo para generar hierba.
+    private int instanceCount = 0; // Número de hierbas generadas.
 
     #endregion
 
@@ -29,8 +29,8 @@ public class DrawGrass : MonoBehaviour
     #region Grass Scale Settings
 
     [Header("Grass Scale")]
-    public Vector2 scaleY = new Vector2(2f, 4f); // Altura mínima y máxima
-    public Vector2 scaleXZ = new Vector2(0.5f, 0.5f); // Ancho/profundidad mínima y máxima
+    public Vector2 scaleY = new Vector2(2f, 4f); // Altura mínima y máxima.
+    public Vector2 scaleXZ = new Vector2(0.5f, 0.5f); // Ancho/profundidad mínima y máxima.
 
     #endregion
 
@@ -44,7 +44,7 @@ public class DrawGrass : MonoBehaviour
     #region Grass Position Settings
 
     [Header("Grass Position")]
-    public float verticalOffset = 0.5f; // Offset vertical si el pivot del mesh está centrado
+    public float verticalOffset = 0.5f; // Offset vertical si el pivot del mesh está centrado.
 
     #endregion
 
@@ -161,9 +161,6 @@ public class DrawGrass : MonoBehaviour
 
         List<InstanceData> instanceList = new List<InstanceData>();
 
-        Matrix4x4 sourceLocalToWorld = paintedMeshFilter.transform.localToWorldMatrix;
-        Matrix4x4 worldToGrassLocal = transform.worldToLocalMatrix;
-
         for (int t = 0; t < triangles.Length; t += 3)
         {
             int i0 = triangles[t];
@@ -174,8 +171,8 @@ public class DrawGrass : MonoBehaviour
             float g1 = colors[i1].g;
             float g2 = colors[i2].g;
 
-            // El verde medio del triángulo decide si se genera hierba y con qué intensidad.
             float avgGreen = (g0 + g1 + g2) / 3f;
+
             if (avgGreen < minGreen)
                 continue;
 
@@ -185,12 +182,8 @@ public class DrawGrass : MonoBehaviour
             Vector3 v1 = vertices[i1];
             Vector3 v2 = vertices[i2];
 
-            Vector3 w0 = sourceLocalToWorld.MultiplyPoint3x4(v0);
-            Vector3 w1 = sourceLocalToWorld.MultiplyPoint3x4(v1);
-            Vector3 w2 = sourceLocalToWorld.MultiplyPoint3x4(v2);
-
-            // El área del triángulo y la densidad determinan cuántas instancias se generan.
-            float area = Vector3.Cross(w1 - w0, w2 - w0).magnitude * 0.5f;
+            // Área en local, coherente con posiciones locales.
+            float area = Vector3.Cross(v1 - v0, v2 - v0).magnitude * 0.5f;
             int spawnCount = Mathf.CeilToInt(area * density * greenFactor);
 
             for (int s = 0; s < spawnCount; s++)
@@ -198,7 +191,6 @@ public class DrawGrass : MonoBehaviour
                 float r1 = Random.value;
                 float r2 = Random.value;
 
-                // Ajusta las coordenadas aleatorias para conseguir una distribución uniforme dentro del triángulo.
                 if (r1 + r2 > 1f)
                 {
                     r1 = 1f - r1;
@@ -209,13 +201,13 @@ public class DrawGrass : MonoBehaviour
                 float b = r1;
                 float c = r2;
 
-                Vector3 sourceLocalPos = v0 * a + v1 * b + v2 * c;
-                Vector3 worldPos = sourceLocalToWorld.MultiplyPoint3x4(sourceLocalPos);
-                Vector3 grassLocalPos = worldToGrassLocal.MultiplyPoint3x4(worldPos);
+                // Posición local dentro del triángulo.
+                Vector3 grassLocalPos = v0 * a + v1 * b + v2 * c;
 
-                Quaternion rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
                 float height = Mathf.Lerp(scaleY.x, scaleY.y, greenFactor);
+
                 Vector3 scale = new Vector3(
                     Random.Range(scaleXZ.x, scaleXZ.y),
                     height,
@@ -240,7 +232,6 @@ public class DrawGrass : MonoBehaviour
             return;
         }
 
-        // El buffer contiene una matriz por instancia y se asigna al shader con el nombre esperado.
         instancesBuffer = new ComputeBuffer(instanceCount, InstanceData.Size());
         instancesBuffer.SetData(instanceList);
 
@@ -291,4 +282,30 @@ public class DrawGrass : MonoBehaviour
     }
 
     #endregion
+
+#if UNITY_EDITOR
+void OnDrawGizmosSelected()
+{
+    if (paintedMeshFilter == null || paintedMeshFilter.sharedMesh == null)
+        return;
+
+    Mesh sourceMesh = paintedMeshFilter.sharedMesh;
+
+    Bounds baseWorldBounds = TransformBounds(
+        paintedMeshFilter.transform.localToWorldMatrix,
+        sourceMesh.bounds
+    );
+
+    Bounds expandedWorldBounds = baseWorldBounds;
+
+    float maxHeight = Mathf.Max(scaleY.x, scaleY.y) * (1f + Mathf.Abs(verticalOffset));
+    expandedWorldBounds.Expand(new Vector3(maxHeight, maxHeight, maxHeight));
+
+    Gizmos.color = Color.yellow;
+    Gizmos.DrawWireCube(baseWorldBounds.center, baseWorldBounds.size);
+
+    Gizmos.color = Color.green;
+    Gizmos.DrawWireCube(expandedWorldBounds.center, expandedWorldBounds.size);
+}
+#endif
 }

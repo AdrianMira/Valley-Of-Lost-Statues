@@ -9315,6 +9315,10 @@ PrefabInstance:
       value: 0.00056458
       objectReference: {fileID: 0}
     - target: {fileID: 8778511523724763710, guid: 6be2bdaeaa5e40b44b28e532b6dc0f13, type: 3}
+      propertyPath: player
+      value: 
+      objectReference: {fileID: 2140397641}
+    - target: {fileID: 8778511523724763710, guid: 6be2bdaeaa5e40b44b28e532b6dc0f13, type: 3}
       propertyPath: vfxContainer
       value: 
       objectReference: {fileID: 21261740}
@@ -53383,7 +53387,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1055678073126456272, guid: 46276e0ed8eef68449bb783d5a7b57da, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -60.02
+      value: -58.059998
       objectReference: {fileID: 0}
     - target: {fileID: 1542033419934873888, guid: 46276e0ed8eef68449bb783d5a7b57da, type: 3}
       propertyPath: target
@@ -56745,7 +56749,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3597536447838254192, guid: 11c627994a0960142945e12b48e5a6fa, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -15.01
+      value: -14.03
       objectReference: {fileID: 0}
     - target: {fileID: 3597536447838254192, guid: 11c627994a0960142945e12b48e5a6fa, type: 3}
       propertyPath: m_LocalRotation.w
@@ -290240,7 +290244,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3887642230716585498, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -100.51
+      value: -99.53
       objectReference: {fileID: 0}
     - target: {fileID: 4327669142029380665, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -290260,15 +290264,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5925817255541146250, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 26.152288
+      value: 26.44236
       objectReference: {fileID: 0}
     - target: {fileID: 5925817255541146250, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 11.60227
+      value: 10.41839
       objectReference: {fileID: 0}
     - target: {fileID: 5925817255541146250, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -101.1592
+      value: -101.05208
       objectReference: {fileID: 0}
     - target: {fileID: 6288771573897429341, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -290328,15 +290332,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8988682624733502078, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_FollowOffset.x
-      value: -0.1398934
+      value: 0.1501786
       objectReference: {fileID: 0}
     - target: {fileID: 8988682624733502078, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_FollowOffset.y
-      value: 12.45323
+      value: 11.26935
       objectReference: {fileID: 0}
     - target: {fileID: 8988682624733502078, guid: 65b0818ea013f3d40ae5804dd172f36e, type: 3}
       propertyPath: m_FollowOffset.z
-      value: -15.6492
+      value: -16.52208
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
