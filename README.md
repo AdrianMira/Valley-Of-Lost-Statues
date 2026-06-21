@@ -16,7 +16,6 @@
 
 Este documento resume la información principal de diseño de *Valley of Lost Statues*, un prototipo jugable desarrollado como Trabajo Fin de Grado. Su objetivo es presentar el concepto del juego, sus mecánicas principales, el contexto narrativo, la dirección artística y el contenido implementado en la versión actual del prototipo.
 
----
 
 ## 1. Concepto general
 
@@ -32,7 +31,6 @@ El diseño del juego se apoya en tres pilares principales:
 
 El combate cumple una función complementaria que sirve para introducir tensión y reforzar la presencia de la corrupción dentro del valle.
 
----
 
 ## 2. Género y experiencia buscada
 
@@ -41,8 +39,6 @@ El prototipo se sitúa dentro de la aventura de exploración ambiental, combinan
 La experiencia está pensada para jugadores interesados en títulos accesibles, visuales y centrados en la observación del entorno. El juego busca que el jugador avance interpretando el escenario, probando soluciones y entendiendo poco a poco cómo interactuar con los elementos disponibles.
 
 La dificultad no se plantea como elevada, ya que las mecánicas se introducen de forma progresiva, aumentando poco a poco la complejidad mediante nuevas combinaciones. El apartado visual también funciona como apoyo a la lectura del nivel, utilizando formas simples, siluetas reconocibles y colores diferenciados para identificar caminos, obstáculos, enemigos, objetos interactivos y elementos importantes.
-
----
 
 ## 3. Contexto narrativo
 
@@ -54,7 +50,6 @@ El protagonista llega al valle como explorador, atraído por un lugar abandonado
 
 El valle funciona como un elemento narrativo activo. Su estado visual comunica el conflicto principal y su transformación permite mostrar el impacto de las acciones del jugador sin depender de grandes bloques de texto o diálogos.
 
----
 
 ## 4. Dirección artística
 
@@ -67,7 +62,6 @@ El valle se representa mediante un contraste entre dos estados:
 
 Este cambio visual funciona como recompensa directa para el jugador y refuerza la idea de que sus acciones tienen efecto sobre el entorno.
 
----
 
 ## 5. Protagonista
 
@@ -85,7 +79,6 @@ El protagonista utiliza dos herramientas principales:
 - **Tirachinas:** Permite atacar enemigos y activar o romper elementos concretos del escenario.
 - **Gafas ITMS:** Permiten entrar en un modo especial de manipulación del entorno.
 
----
 
 ## 6. Mecánicas principales
 
@@ -124,7 +117,6 @@ La purificación conecta el avance del jugador con la recuperación del valle. C
 
 El proceso no es instantáneo porque el jugador debe permanecer cerca del cristal mientras avanza la purificación. Si se aleja antes de completarla, el progreso se va reduciendo.
 
----
 
 ## 7. Puzles
 
@@ -144,7 +136,6 @@ Se basan en redirigir un haz luminoso hasta un receptor. Para resolverlos, el ju
 
 Utilizan el tirachinas como herramienta de interacción. El jugador debe impactar elementos concretos del escenario para activar mecanismos, destruir objetos o provocar una reacción dentro del nivel.
 
----
 
 ## 8. Enemigos
 
@@ -158,7 +149,6 @@ Dentro del prototipo existen comportamientos diferenciados:
 - **Enemigo atacante:** Orientado a perseguir y presionar al jugador.
 - **Enemigo defensor:** Centrado en proteger el cristal y bloquear el acceso a la zona de purificación.
 
----
 
 ## 9. Jabalí Guardián
 
@@ -168,7 +158,6 @@ Su acción principal es la embestida, donde El Jabalí Guardián detecta al juga
 
 Cuando el Jabalí Guardián queda aturdido el jugador puede acercarse al cristal final y avanzar en su purificación. De esta forma, el combate combina lectura del escenario, esquiva, uso de obstáculos y purificación.
 
----
 
 ## 10. Diseño de niveles
 
@@ -186,7 +175,6 @@ Combina las mecánicas aprendidas en situaciones más amplias. El jugador debe a
 
 Funciona como cierre del prototipo mediante el enfrentamiento contra el Jabalí Guardián. El nivel se organiza alrededor de una arena donde el jugador debe esquivar embestidas, utilizar obstáculos destructibles y purificar el cristal final durante las ventanas de oportunidad.
 
----
 
 ## 11. Cómo jugar
 
@@ -219,7 +207,6 @@ El objetivo principal es avanzar por el bosque, resolver los obstáculos de cada
 
 En el nivel final, el jugador debe enfrentarse al Jabalí Guardián, provocar que choque contra obstáculos y aprovechar sus momentos de aturdimiento para completar la purificación del cristal final.
 
----
 
 ## 12. Estado del prototipo
 
@@ -239,7 +226,6 @@ El prototipo actual incluye:
 - Interfaz reducida y feedback visual integrado.
 - Menú de pausa, checkpoints y transición entre escenas.
 
----
 
 ## 13. Trabajo futuro
 
@@ -254,7 +240,6 @@ El prototipo funciona como una base jugable sobre la que se podrían desarrollar
 - Incorporar más puzles y herramientas de interacción.
 - Pulir animaciones, cámara, feedback visual y ritmo de los niveles.
 
----
 
 ## 14. Referentes
 
@@ -264,7 +249,6 @@ El diseño del prototipo toma como referencia varios juegos centrados en la expl
 - *RiME*, por la integración de puzles dentro del escenario y la lectura visual del entorno.
 - *The Legend of Zelda: Breath of the Wild*, por la interacción con elementos del mundo y la resolución de situaciones mediante herramientas del jugador.
 
----
 
 ## 15. Créditos y contenido de terceros
 
