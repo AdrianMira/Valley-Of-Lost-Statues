@@ -1,4 +1,4 @@
-# Valley of Lost Statues
+# The Valley of Lost Statues
 
 **Autor:** Adrián Mira García  
 **Curso:** 2025-2026  
@@ -11,6 +11,20 @@
 **Herramientas visuales:** Shader Graph, Visual Effect Graph y sistema de partículas de Unity  
 **Herramientas de cámara y animación:** Cinemachine y Animation Rigging  
 **Control de versiones:** Git y GitHub  
+
+## Prototipo jugable
+
+Desarrollé individualmente este prototipo 3D de aventura y exploración ambiental en C# y Unity como Trabajo de Fin de Grado en la Universidad Rey Juan Carlos.
+
+[Descargar el prototipo para Windows en itch.io](https://adrianmira.itch.io/the-valley-of-lost-statues-prototype). Extrae el ZIP y ejecuta el archivo del juego desde la carpeta extraída. Los controles se detallan en la sección **Cómo jugar**.
+
+## Mecánicas y programación en C#
+
+- **Manipulación del entorno.** El sistema ITMS permite seleccionar, mover, rotar y encajar objetos para resolver puzles. El tirachinas sirve tanto para activar objetivos como para el combate.
+- **Progresión.** Los puzles de manipulación, rayos de luz y dianas se combinan con plataformas, checkpoints, transiciones de escena y purificación de cristales. El Jabalí Guardián cierra el recorrido.
+- **Estructura del código.** Apliqué programación orientada a objetos, con clases abstractas, herencia, encapsulación y polimorfismo. También utilicé máquinas de estados para organizar comportamientos y corrutinas de Unity para secuencias que se desarrollan en el tiempo.
+
+El código propio se encuentra en [`Assets/_Project/Scripts`](valley-of-lost-statues/Assets/_Project/Scripts), organizado por sistemas como jugador, cámara, enemigos, jefe, entorno e interfaz.
 
 ## Game Design Document
 
